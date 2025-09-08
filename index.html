@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Peminjaman HP – 23 Santri Khidmah</title>
+  <meta name="theme-color" content="#22c55e" />
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <style>
+    :root {
+      --bg:#0f172a; --card:#111827; --muted:#1f2937; --text:#e5e7eb; --sub:#9ca3af;
+      --brand:#22c55e; --brand2:#16a34a; --accent:#38bdf8; --danger:#ef4444; --warn:#f59e0b;
+      --radius:16px; --shadow:0 10px 25px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#0b1220,#0f172a);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;padding:20px;display:flex;justify-content:center}
+    .container{width:100%;max-width:1200px}
+    .card{background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+    header.card{display:grid;gap:12px}
+    .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    h1{margin:0;font-size:clamp(18px,2.5vw,26px)}
+    .sub{color:var(--sub);font-size:13px}
+    .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .group{display:flex;gap:8px;align-items:center;background:var(--muted);padding:8px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.08)}
+    label{font-size:13px;color:var(--sub)}
+    input[type=date],input[type=text]{background:#0b1220;color:var(--text);border:1px solid rgba(255,255,255,.15);padding:8px 10px;border-radius:10px;min-height:36px}
+    .btn{cursor:pointer;border:none;border-radius:12px;padding:10px 14px;font-weight:600}
+    .btn-primary{background:var(--brand);color:#08130a}
+    .btn-primary:hover{background:var(--brand2)}
+    .btn-danger{background:var(--danger);color:#fff}
+    .btn-outline{background:transparent;color:var(--text);border:1px solid rgba(255,255,255,.2)}
+    .table-wrap{margin-top:12px;overflow-x:auto;border-radius:12px;border:1px solid rgba(255,255,255,.06)}
+    table{width:100%;border-collapse:collapse;min-width:1000px}
+    th,td{padding:10px 12px;text-align:center}
+    thead th{position:sticky;top:0;background:#0d1425;border-bottom:1px solid rgba(255,255,255,.08)}
+    tbody tr:nth-child(odd){background:rgba(255,255,255,.03)}
+    td:first-child,th:first-child{text-align:left}
+    .name-input{width:100%;background:#0b1220;color:var(--text);border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:6px 8px;min-width:200px}
+    .pill{display:inline-block;padding:6px 10px;border-radius:999px;background:rgba(34,197,94,.15);border:1px solid rgba(34,197,94,.4);font-size:12px}
+    .pill.warn{background:rgba(245,158,11,.15);border-color:rgba(245,158,11,.5)}
+    .pill.danger{background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.5)}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:12px}
+    .list{margin:6px 0 0 0;padding-left:16px}
+    .list li{margin:2px 0}
+    @media(max-width:640px){.name-input{min-width:160px}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="card">
+      <div class="top">
+        <div>
+          <h1>Peminjaman HP – 23 Santri Khidmah</h1>
+          <div class="sub">Quota: maks <b>3 kali/pekan</b> (Senin–Sabtu). <b>Ahad libur</b>. Batas pengembalian <b>12:45 WIB</b>.</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button class="btn btn-outline" id="installBtn">Pasang Aplikasi</button>
+          <button class="btn btn-outline" id="exportDayBtn" title="Ekspor CSV hari ini">Ekspor Hari</button>
+          <button class="btn btn-outline" id="exportWeekBtn" title="Ekspor CSV pekan ini">Ekspor Pekan</button>
+          <button class="btn btn-outline" id="exportMonthBtn" title="Ekspor CSV bulan ini">Ekspor Bulan</button>
+          <button class="btn btn-danger" id="clearAllBtn" title="Hapus semua data (semua tanggal)">Hapus Semua Data</button>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="group">
+          <label for="datePicker">Tanggal:</label>
+          <input type="date" id="datePicker" />
+        </div>
+        <div class="group">
+          <span id="todayInfo" class="sub"></span>
+        </div>
+        <div class="group">
+          <span class="pill warn" id="deadlineInfo">Batas pengembalian: 12:45 WIB</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="card" style="margin-top:12px">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nama Santri</th>
+              <th>Status Hari Ini</th>
+              <th>Waktu Pinjam</th>
+              <th>Waktu Kembali</th>
+              <th>Aksi</th>
+              <th>Total Pinjam Pekan Ini</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <b>Catatan:</b>
+          <ul class="list">
+            <li>Ahad <b>libur</b> – tidak bisa pinjam.</li>
+            <li>Quota <b>3 kali per pekan</b> (Senin–Sabtu).</li>
+            <li>Lewat <b>12:45 WIB</b> saat kembali → ditandai <b class="pill danger">Terlambat</b>.</li>
+            <li>Nama bisa diedit langsung, tersimpan untuk semua tanggal.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <b>Rekap Hari Ini</b>
+          <div id="rekapHariIni" class="sub">—</div>
+          <div id="listHariIni" class="sub" style="margin-top:6px"></div>
+        </div>
+        <div class="card">
+          <b>Rekap Pekan Ini (Senin–Sabtu)</b>
+          <div id="rekapPekan" class="sub">—</div>
+          <div id="listPekan" class="sub" style="margin-top:6px"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // ==== PWA install ====
+    let deferredPrompt=null;
+    const installBtn=document.getElementById('installBtn');
+    window.addEventListener('beforeinstallprompt',(e)=>{e.preventDefault();deferredPrompt=e;installBtn.style.display='inline-block';});
+    installBtn.addEventListener('click',async()=>{if(!deferredPrompt) return; deferredPrompt.prompt(); deferredPrompt=null;});
+    if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js'));}
+
+    // ==== Data & Util ====
+    const NAMES_DEFAULT = ["Abdul Malik Almaidany", "Adib Al-Hafizh A", "Ahmad Candra", "Ahmad Sahal Al Fatih", "Amirul Darmawansyah", "Bagus Pratomo", "Danu Pradana", "Fauzi Zainal Muttaqin", "Geo Tahsin Leosen Kosi", "Hassan Abdul Azziz", "Hazim Hadi Hasan", "M Hanif Multazam", "M. Rozaq Darmawan", "MHD. Ramadhan", "Misbah Fi Sujajah", "Muhammad Attha H", "Muhammad Azka A", "Muhammad Fadhil", "Muhammad Hilmy A", "Muhammad Nabil (BTM)", "Muhammad Zaki Khairan", "Naufal Muzaky", "Rizky Gian Affathin"];
+    const TOTAL = 23;
+    const LS_NAMES='hp:names2';
+    const LS_DAY=d=>`hp2:day:${d}`;
+    const DEADLINE={"hour":12,"minute":45};
+    const SUNDAY=0;
+
+    const pad=n=>String(n).padStart(2,'0');
+    const todayISO=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}
+    const humanDate=(iso)=>{const d=new Date(iso);const days=['Ahad','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];return `${days[d.getDay()]} , ${pad(d.getDate())}-${pad(d.getMonth()+1)}-${d.getFullYear()}`}
+    const isoWeekStart=(iso)=>{const d=new Date(iso);const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);d.setHours(0,0,0,0);return d;}
+
+    function loadNames(){const raw=localStorage.getItem(LS_NAMES);if(raw){try{const arr=JSON.parse(raw);if(Array.isArray(arr)&&arr.length===TOTAL) return arr;}catch(e){}} return NAMES_DEFAULT.slice();}
+    function saveNames(arr){localStorage.setItem(LS_NAMES, JSON.stringify(arr));}
+    function emptyDay(){return {rows:Array.from({length:TOTAL},()=>({status:'none',pinjam:null,kembali:null,late:false}))}}
+    function loadDay(iso){const raw=localStorage.getItem(LS_DAY(iso)); if(!raw) return emptyDay(); try{const d=JSON.parse(raw); if(!d.rows||d.rows.length!==TOTAL) return emptyDay(); return d;}catch{return emptyDay()}}
+    function saveDay(iso,data){localStorage.setItem(LS_DAY(iso), JSON.stringify(data));}
+    function withinDeadline(iso){const [y,m,dd]=iso.split('-').map(Number);const limit=new Date(y,m-1,dd,DEADLINE.hour,DEADLINE.minute,0,0);return (new Date()).getTime()<=limit.getTime();}
+    function weeklyCountFor(iso){const start=isoWeekStart(iso);const arr=Array.from({length:TOTAL},()=>0);for(let i=0;i<7;i++){const d=new Date(start);d.setDate(start.getDate()+i);const s=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;const day=loadDay(s);day.rows.forEach((r,idx)=>{if(r.status!=='none') arr[idx] += 1;});} return arr;}
+
+    // ==== DOM ====
+    const datePicker=document.getElementById('datePicker');
+    const todayInfo=document.getElementById('todayInfo');
+    const deadlineInfo=document.getElementById('deadlineInfo');
+    const tbody=document.getElementById('tbody');
+    const rekapHariIni=document.getElementById('rekapHariIni');
+    const listHariIni=document.getElementById('listHariIni');
+    const rekapPekan=document.getElementById('rekapPekan');
+    const listPekan=document.getElementById('listPekan');
+    const clearAllBtn=document.getElementById('clearAllBtn');
+    const exportDayBtn=document.getElementById('exportDayBtn');
+    const exportWeekBtn=document.getElementById('exportWeekBtn');
+    const exportMonthBtn=document.getElementById('exportMonthBtn');
+
+    function render(){
+      const iso=datePicker.value;
+      const names=loadNames();
+      const data=loadDay(iso);
+      const d=new Date(iso);
+      const isSunday=d.getDay()===SUNDAY;
+      todayInfo.textContent=humanDate(iso);
+
+      const weekCounts=weeklyCountFor(iso);
+      const afterDeadline = !withinDeadline(iso);
+
+      tbody.innerHTML='';
+      let countBorrow=0, countReturned=0, countLate=0;
+      const borrowers=[], returned=[], lates=[];
+
+      names.forEach((nm,idx)=>{
+        const row=data.rows[idx];
+        const tr=document.createElement('tr');
+
+        const tdName=document.createElement('td');
+        const inp=document.createElement('input'); inp.type='text'; inp.className='name-input'; inp.value=nm; inp.setAttribute('data-idx',idx);
+        inp.addEventListener('change',e=>{const arr=loadNames();arr[idx]=e.target.value||names[idx];saveNames(arr);render();});
+        tdName.appendChild(inp); tr.appendChild(tdName);
+
+        const tdStatus=document.createElement('td');
+        let text='Belum pinjam', cls='pill';
+        if(row.status==='borrowed'){text='Sedang meminjam'; cls='pill warn'; countBorrow++; borrowers.push(nm);}
+        else if(row.status==='returned'){text=row.late?'Terlambat':'Sudah kembali'; cls='pill ' + (row.late?'danger':''); countReturned++; if(row.late){countLate++; lates.push(nm);} else {returned.push(nm);} }
+        const sp=document.createElement('span'); sp.className=cls; sp.textContent=text; tdStatus.appendChild(sp); tr.appendChild(tdStatus);
+
+        const tdPin=document.createElement('td'); tdPin.textContent = row.pinjam? new Date(row.pinjam).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}) : '-'; tr.appendChild(tdPin);
+        const tdBack=document.createElement('td'); tdBack.textContent = row.kembali? new Date(row.kembali).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}) : '-'; tr.appendChild(tdBack);
+
+        const tdAct=document.createElement('td');
+        const bPin=document.createElement('button'); bPin.className='btn btn-primary'; bPin.textContent='Pinjam';
+        const bBack=document.createElement('button'); bBack.className='btn btn-outline'; bBack.textContent='Kembali'; bBack.style.marginLeft='6px';
+
+        const overQuota=weekCounts[idx] >= 3 && row.status==='none';
+        bPin.disabled = isSunday || overQuota || row.status!=='none';
+        bBack.disabled = isSunday || row.status!=='borrowed';
+
+        bPin.title = isSunday ? 'Ahad libur' : (overQuota ? 'Melebihi quota 3x/pekan' : (row.status!=='none'?'Sudah meminjam/kembali hari ini':''));
+        bBack.title = isSunday ? 'Ahad libur' : (row.status!=='borrowed'?'Belum meminjam':'Kembalikan sekarang');
+
+        bPin.addEventListener('click',()=>{
+          if(isSunday){alert('Ahad libur. Tidak boleh meminjam.'); return;}
+          if(overQuota){alert('Melebihi quota: maksimum 3 kali per pekan.'); return;}
+          data.rows[idx]={status:'borrowed', pinjam:new Date().toISOString(), kembali:null, late:false}; saveDay(iso,data); render();
+        });
+        bBack.addEventListener('click',()=>{
+          if(row.status!=='borrowed'){alert('Belum ada peminjaman hari ini.'); return;}
+          const late = !withinDeadline(iso);
+          if(late && !confirm('Sudah melewati 12:45 WIB. Tandai sebagai TERLAMBAT?')) return;
+          data.rows[idx].status='returned'; data.rows[idx].kembali=new Date().toISOString(); data.rows[idx].late=late; saveDay(iso,data); render();
+        });
+
+        tdAct.appendChild(bPin); tdAct.appendChild(bBack); tr.appendChild(tdAct);
+
+        const tdWeek=document.createElement('td'); tdWeek.textContent=`${weekCounts[idx]} / 3`; tr.appendChild(tdWeek);
+
+        tbody.appendChild(tr);
+      });
+
+      deadlineInfo.className = 'pill ' + (afterDeadline? 'danger' : 'warn');
+
+      rekapHariIni.textContent = `Sedang meminjam: ${countBorrow} · Sudah kembali: ${countReturned} · Terlambat: ${countLate}`;
+      listHariIni.innerHTML = ''
+        + (borrowers.length? `<div>Peminjam: ${borrowers.join(', ')}</div>`:'')
+        + (returned.length? `<div>Kembali: ${returned.join(', ')}</div>`:'')
+        + (lates.length? `<div class='pill danger' style='display:inline-block;margin-top:6px'>Terlambat: ${lates.join(', ')}</div>`:'')
+        || '—';
+
+      const start=isoWeekStart(iso);
+      let lines=[];
+      for(let i=0;i<6;i++){
+        const dd=new Date(start); dd.setDate(start.getDate()+i);
+        const s=`${dd.getFullYear()}-${pad(dd.getMonth()+1)}-${pad(dd.getDate())}`;
+        const day=loadDay(s);
+        const who=[]; const names2=loadNames();
+        day.rows.forEach((r,idx)=>{ if(r.status!=='none') who.push(names2[idx]); });
+        lines.push(`${humanDate(s)} → ${who.length} orang` + (who.length? `: ${who.join(', ')}` : ''));
+      }
+      rekapPekan.textContent = `Pekan ${pad(start.getDate())}–${pad((new Date(start.getFullYear(),start.getMonth(),start.getDate()+5)).getDate())} ${pad(start.getMonth()+1)}-${start.getFullYear()}`;
+      listPekan.innerHTML = '<ul class="list">' + lines.map(l=>`<li>${l}</li>`).join('') + '</ul>';
+    }
+
+    // ==== Export helpers ====
+    function toCSV(rows){
+      return '\\ufeff' + rows.map(r=>r.map(v=>{
+        const s=String(v??''); return (s.includes(',')||s.includes('\\n')||s.includes('\"')) ? '\"'+s.replace(/\"/g,'\"\"')+'\"' : s;
+      }).join(',')).join('\\n');
+    }
+    function downloadCSV(rows, filename){
+      const csv = toCSV(rows);
+      const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download=filename; document.body.appendChild(a); a.click();
+      setTimeout(()=>{document.body.removeChild(a); URL.revokeObjectURL(url);}, 800);
+    }
+
+    function exportDay(){
+      const iso=datePicker.value; const names=loadNames(); const day=loadDay(iso);
+      const rows=[['Peminjaman HP – Harian'],['Tanggal', iso],[],['Nama','Status','Waktu Pinjam','Waktu Kembali','Terlambat?']];
+      day.rows.forEach((r,idx)=>{
+        rows.push([names[idx], r.status, r.pinjam? new Date(r.pinjam).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'', r.kembali? new Date(r.kembali).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'', r.late?'YA':'TIDAK']);
+      });
+      downloadCSV(rows, `PeminjamanHP_${iso}.csv`);
+    }
+
+    function exportWeek(){
+      const iso=datePicker.value; const names=loadNames();
+      const start=isoWeekStart(iso);
+      const rows=[['Peminjaman HP – Pekanan'],['Pekan mulai', start.toISOString().slice(0,10)],[],['Tanggal','Nama','Status','Pinjam','Kembali','Terlambat?']];
+      for(let i=0;i<7;i++){
+        const dd=new Date(start); dd.setDate(start.getDate()+i);
+        const s=`${dd.getFullYear()}-${pad(dd.getMonth()+1)}-${pad(dd.getDate())}`;
+        const day=loadDay(s);
+        day.rows.forEach((r,idx)=>{ if(r.status==='none') return; rows.push([s, names[idx], r.status, r.pinjam? new Date(r.pinjam).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'', r.kembali? new Date(r.kembali).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'', r.late?'YA':'TIDAK']); });
+      }
+      downloadCSV(rows, `PeminjamanHP_Pekan_${start.toISOString().slice(0,10)}.csv`);
+    }
+
+    function exportMonth(){
+      const ref=new Date(datePicker.value); const y=ref.getFullYear(); const m=ref.getMonth();
+      const first=new Date(y,m,1); const next=new Date(y,m+1,1);
+      const names=loadNames();
+      const rows=[['Peminjaman HP – Bulanan'],['Bulan', `${pad(m+1)}-${y}`],[],['Tanggal','Nama','Status','Pinjam','Kembali','Terlambat?']];
+      for(let d=new Date(first); d<next; d.setDate(d.getDate()+1)){
+        const s=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+        const day=loadDay(s);
+        day.rows.forEach((r,idx)=>{ if(r.status==='none') return; rows.push([s, names[idx], r.status, r.pinjam? new Date(r.pinjam).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'', r.kembali? new Date(r.kembali).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'', r.late?'YA':'TIDAK']); });
+      }
+      downloadCSV(rows, `PeminjamanHP_Bulan_${pad(m+1)}-${y}.csv`);
+    }
+
+    // ==== Init ====
+    function init(){
+      datePicker.value=todayISO();
+      datePicker.addEventListener('change', render);
+      clearAllBtn.addEventListener('click',()=>{ if(!confirm('Hapus SEMUA data & nama?')) return; Object.keys(localStorage).forEach(k=>{ if(k.startsWith('hp2:')||k===LS_NAMES) localStorage.removeItem(k); }); render(); });
+      exportDayBtn.addEventListener('click', exportDay);
+      exportWeekBtn.addEventListener('click', exportWeek);
+      exportMonthBtn.addEventListener('click', exportMonth);
+      render();
+    }
+    init();
+  </script>
+</body>
+</html>
